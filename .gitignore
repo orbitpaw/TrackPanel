@@ -1,0 +1,33 @@
+# macOS
+.DS_Store
+
+# Xcode : réglages personnels et fichiers de compilation
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+DerivedData/
+build/
+*.xcresult
+*.dSYM/
+*.dSYM.zip
+*.ipa
+*.app
+*.zip
+*.dmg
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Certificats et clés : ne jamais les publier
+*.p12
+*.pem
+*.cer
+*.key
+*.mobileprovision
+*.provisionprofile
+
+# Outils personnels
+.claude/
+.vscode/
+.idea/

@@ -1,0 +1,46 @@
+# Compile TrackPanel et lance les tests à chaque push et à chaque pull request.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    # Apple Silicon, avec Xcode 26 ou plus récent (nécessaire pour Liquid Glass).
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Version de Xcode
+        run: xcodebuild -version
+
+      - name: Tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project TrackPanel.xcodeproj -scheme TrackPanel \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build
+
+      - name: Compilation de la version finale
+        run: |
+          xcodebuild build -project TrackPanel.xcodeproj -scheme TrackPanel -configuration Release \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build -quiet
+          codesign --verify --strict build/Build/Products/Release/TrackPanel.app
+          ditto -c -k --keepParent build/Build/Products/Release/TrackPanel.app TrackPanel.zip
+
+      # App compilée par GitHub : elle ne contient aucun chemin de l'ordinateur de l'auteur.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TrackPanel
+          path: TrackPanel.zip
+          retention-days: 14

@@ -1,0 +1,1 @@
+Place ici la capture ou le GIF de démonstration (docs/demo.gif), puis décommente la ligne prévue dans les README.
