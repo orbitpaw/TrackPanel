@@ -112,6 +112,10 @@ Code and comments are in French. The main folders are `Trackpad` (finger input, 
 
 Untick **Lancer au démarrage du Mac** (launch at login) in the menu, quit the app, then move it to the Trash. Also remove it from the Accessibility list.
 
+## About
+
+Designed and tested by orbitpaw, with code written with the help of Claude (AI). Feedback and code reviews are welcome.
+
 ## License
 
 [MIT](LICENSE). Independent project, not affiliated with Apple.

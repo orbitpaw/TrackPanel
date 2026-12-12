@@ -120,6 +120,10 @@ Les tests simulent les doigts et n'ont pas besoin de la permission Accessibilit�
 
 Décoche **Lancer au démarrage du Mac** dans le menu, quitte l'app, puis mets-la à la corbeille. Retire-la aussi de la liste Accessibilité.
 
+## À propos
+
+Projet imaginé et testé par orbitpaw, code écrit avec l'aide de Claude (IA). Les retours et les relectures sont les bienvenus.
+
 ## Licence
 
 [MIT](LICENSE). Projet indépendant, sans lien avec Apple.
