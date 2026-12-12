@@ -4,10 +4,7 @@
 
 TrackPanel transforme le trackpad de ton MacBook en panneau de contrôle. Maintiens **Fn** : le trackpad devient un pavé numérique, une calculatrice ou une page de raccourcis avec luminosité et volume. Relâche : il redevient un trackpad normal.
 
-<!-- Capture ou GIF à ajouter : place le fichier dans docs/ puis décommente la ligne suivante.
-![TrackPanel en action](docs/demo.gif)
--->
-*Capture d'écran à venir.*
+![Les trois pages de TrackPanel : pavé numérique, calculatrice, raccourcis avec luminosité et volume](docs/demo.png)
 
 ## Fonctions
 

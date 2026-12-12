@@ -4,10 +4,7 @@
 
 TrackPanel turns your MacBook trackpad into a control panel. Hold **Fn** and the trackpad becomes a numeric keypad, a calculator, or a shortcuts page with brightness and volume. Release it and you get your normal trackpad back.
 
-<!-- Screenshot or GIF to add: put the file in docs/ and uncomment the next line.
-![TrackPanel in action](docs/demo.gif)
--->
-*Screenshot coming soon.*
+![The three TrackPanel pages: numeric keypad, calculator, shortcuts with brightness and volume](docs/demo.png)
 
 ## Features
 
