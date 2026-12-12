@@ -69,6 +69,8 @@ TrackPanel needs it to detect the Fn key, block the mouse while the panel is ope
 2. In **System Settings → Privacy & Security → Accessibility**, turn on **TrackPanel**.
 3. The app starts on its own. Its menu bar icon is no longer dimmed.
 
+**After an update**, macOS may ignore the previous permission even though the switch looks on. If so, remove TrackPanel from the list with **−**, then add it again with **+**. If the list does not show it, quit System Settings with Cmd + Q and reopen it.
+
 **Privacy:** this permission technically allows an app to see keystrokes. TrackPanel only uses it to recognize the activation key, Escape and keyboard shortcuts. Nothing is recorded or sent, and the app contains no networking code.
 
 ## Usage
@@ -91,7 +93,7 @@ The whole trackpad maps to the panel shown on screen. Everything is configured f
 - When Fn is the activation key, a short press on 🌐 no longer opens the emoji picker or switches the input language. Choose **Option droite** (right Option) if you need it.
 - Only the built-in trackpad is read, not the Magic Trackpad.
 - Some audio outputs, such as HDMI, have no adjustable volume.
-- The panel closes in password fields, where macOS hides the keyboard.
+- The locked panel closes in password fields, where macOS hides the keyboard.
 - The interface is only available in French for now.
 
 ## Development

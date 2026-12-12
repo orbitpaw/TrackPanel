@@ -260,7 +260,9 @@ final class SurveillantEntrees {
             programmerSecurite { [weak self] in
                 guard let self else { return true }
                 let inactif = ProcessInfo.processInfo.systemUptime - self.derniereActivite
-                return self.saisieSecurisee() || (self.fermetureAuto > 0 && inactif >= self.fermetureAuto)
+                // `peutOuvrir` devient faux si on ferme le capot : le trackpad n'est plus accessible.
+                return self.saisieSecurisee() || !self.peutOuvrir()
+                    || (self.fermetureAuto > 0 && inactif >= self.fermetureAuto)
             }
             return
         }

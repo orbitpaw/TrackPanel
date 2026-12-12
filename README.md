@@ -69,6 +69,8 @@ TrackPanel en a besoin pour repérer la touche Fn, bloquer la souris quand le pa
 2. Dans **Réglages Système → Confidentialité et sécurité → Accessibilité**, active **TrackPanel**.
 3. L'app démarre toute seule. Son icône dans la barre de menus n'est plus grisée.
 
+**Après une mise à jour**, macOS peut ignorer l'ancienne autorisation, même si l'interrupteur semble activé. Retire alors TrackPanel de la liste avec **−**, puis ajoute-la de nouveau avec **+**. Si la liste ne l'affiche pas, quitte les Réglages avec Cmd + Q et rouvre-les.
+
 **Vie privée :** cette permission permet techniquement de voir les touches du clavier. TrackPanel s'en sert seulement pour reconnaître la touche d'activation, Échap et les raccourcis clavier. Rien n'est enregistré ni envoyé, et l'app ne contient aucun code réseau.
 
 ## Utilisation
@@ -91,7 +93,7 @@ Le trackpad entier correspond au panneau affiché à l'écran. Tout se règle de
 - Quand Fn est la touche d'activation, un appui bref sur 🌐 n'ouvre plus les emojis et ne change plus la langue du clavier. Choisis **Option droite** si tu en as besoin.
 - Seul le trackpad intégré est lu, pas le Magic Trackpad.
 - Le volume de certaines sorties, HDMI par exemple, n'est pas réglable.
-- Le panneau se ferme dans les champs de mot de passe, où macOS masque le clavier.
+- Le panneau verrouillé se ferme dans les champs de mot de passe, où macOS masque le clavier.
 - L'interface est seulement en français pour l'instant.
 
 ## Développement

@@ -32,6 +32,8 @@ ditto "$NOUVELLE" "$PROVISOIRE"
 
 pkill -x TrackPanel || true
 for _ in {1..20}; do pgrep -x TrackPanel >/dev/null || break; sleep 0.2; done
+# Si l'ancienne version ne répond pas, on la force à s'arrêter.
+pkill -9 -x TrackPanel || true
 rm -rf "$APP"
 mv "$PROVISOIRE" "$APP"
 open "$APP"

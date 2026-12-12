@@ -253,6 +253,22 @@ final class TestsGestes: XCTestCase {
         XCTAssertEqual(pages, [1])
     }
 
+    func testBalayageDecaleDepuisLaColonneDuVolume() {
+        Disposition.page = .raccourcis
+        for ecart in [4, 7, 12] {
+            valeurs = []; pages = []; taps = []
+            for i in 0...45 {
+                let d = Double(i) * 0.01, t = Double(ecart) + Double(i) * 0.01
+                let d2 = Double(max(i - ecart, 0)) * 0.01
+                if i < ecart { image(t, (1, 0.2 + d, 0.8)) } else { image(t, (1, 0.2 + d, 0.8), (2, 0.45 + d2, 0.6)) }
+            }
+            image(Double(ecart) + 0.5)
+            XCTAssertEqual(pages, [-1], "\(ecart)")
+            XCTAssertTrue(valeurs.isEmpty, "\(ecart)"); XCTAssertTrue(taps.isEmpty, "\(ecart)")
+        }
+        XCTAssertEqual(sourdine, 0)
+    }
+
     func testDeuxCurseursEnMemeTemps() {
         Disposition.page = .raccourcis
         for i in 0...30 { image(Double(i) * 0.01, (1, 0.05, 0.5 + Double(i) * 0.01), (2, 0.2, 0.5 + Double(i) * 0.01)) }

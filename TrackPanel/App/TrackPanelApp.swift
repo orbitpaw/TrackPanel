@@ -36,7 +36,9 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
 
         if !PermissionAccessibilite.accordee {
             PermissionAccessibilite.inscrire()
-            DispatchQueue.main.async { PermissionAccessibilite.expliquer() }
+            // Par un minuteur, et non par DispatchQueue.main : un message ouvert depuis cette file la
+            // bloquerait, et le panneau ne marcherait pas tant que le message reste affiché.
+            Timer.scheduledTimer(withTimeInterval: 0, repeats: false) { _ in PermissionAccessibilite.expliquer() }
         }
     }
 

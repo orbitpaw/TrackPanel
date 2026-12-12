@@ -257,7 +257,8 @@ final class MoteurGestes {
 
     /// Deux doigts qui glissent ensemble, franchement à l'horizontale : on change de page.
     private func detecterBalayage(temps: Double) {
-        let doigts = suivis.filter { $0.value.geste || !$0.value.estCurseur }
+        // Un doigt posé sur un curseur compte aussi, tant que ce curseur n'a pas démarré.
+        let doigts = suivis.filter { $0.value.geste || !$0.value.enCours }
 
         // Doigts posés l'un après l'autre, mais qui partent dans le même sens : c'est aussi un geste.
         if doigts.count == 2, doigts.values.allSatisfy({
@@ -290,7 +291,9 @@ final class MoteurGestes {
         if !suivi.enCours {
             let seuil = Self.demarrage(type)
             let attenteFinie = !suivi.dejaPose && temps - suivi.t0 > seuil.delai
-            if abs(contact.y - suivi.y0) >= seuil.mouvement || attenteFinie {
+            // Un mouvement surtout horizontal est sans doute le début d'un balayage.
+            let horizontal = abs(suivi.dx) >= Self.debutBalayage && abs(suivi.dx) > 2 * abs(suivi.dy)
+            if !horizontal, abs(contact.y - suivi.y0) >= seuil.mouvement || attenteFinie {
                 suivi.enCours = true
                 suivi.valeur = valeurActuelle?(type) ?? suivi.cible
             }

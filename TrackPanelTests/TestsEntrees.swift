@@ -121,6 +121,14 @@ final class TestsEntrees: XCTestCase {
         attendre(0.4); XCTAssertFalse(s.panneauActif)
     }
 
+    func testCapotFermePendantLeVerrouillage() {
+        s.fermetureAuto = 0
+        fn(true); fn(false); fn(true); fn(false); XCTAssertTrue(s.verrouille)
+        s.peutOuvrir = { false }
+        attendre(0.4); XCTAssertFalse(s.panneauActif)
+        XCTAssertTrue(souris(.mouseMoved))
+    }
+
     func testPasDOuverturePendantUnGlisserDeposer() {
         s.boutonEnfonce = { true }
         fn(true); attendre(0.2); XCTAssertFalse(s.panneauActif)
