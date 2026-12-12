@@ -24,7 +24,7 @@ struct Mesures {
     }
 }
 
-/// Reproduit la disposition du trackpad : jauges à gauche, pages à droite.
+/// Reproduit la disposition du trackpad : le pavé en entier, ou les jauges et les raccourcis.
 struct VueOverlay: View {
     @ObservedObject var etat: EtatPanneau
 
@@ -45,19 +45,21 @@ struct VueOverlay: View {
     }
 
     private var panneau: some View {
-        let largeurCurseurs = m.largeur * etat.taille.largeurCurseurs
+        let largeurCurseurs = m.largeur * Disposition.largeurCurseurs(etat.page)
         return HStack(spacing: 0) {
-            HStack(spacing: 0) {
-                ForEach(TypeCurseur.allCases) { type in
-                    VueJauge(type: type, valeur: etat.valeurs[type],
-                             muet: type == .volume && etat.muet,
-                             active: etat.zonesActives.contains(.curseur(type)),
-                             resistance: type == .luminosite ? etat.resistance : .aucune,
-                             m: m, teinte: teinte)
-                        .frame(width: largeurCurseurs / CGFloat(TypeCurseur.allCases.count))
+            if largeurCurseurs > 0 {
+                HStack(spacing: 0) {
+                    ForEach(TypeCurseur.allCases) { type in
+                        VueJauge(type: type, valeur: etat.valeurs[type],
+                                 muet: type == .volume && etat.muet,
+                                 active: etat.zonesActives.contains(.curseur(type)),
+                                 resistance: type == .luminosite ? etat.resistance : .aucune,
+                                 m: m, teinte: teinte)
+                            .frame(width: largeurCurseurs / CGFloat(TypeCurseur.allCases.count))
+                    }
                 }
+                .frame(width: largeurCurseurs)
             }
-            .frame(width: largeurCurseurs)
 
             ZStack {
                 if etat.page == .raccourcis {

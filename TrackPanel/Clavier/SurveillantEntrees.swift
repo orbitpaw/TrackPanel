@@ -13,6 +13,12 @@ final class SurveillantEntrees {
 
     /// Permet de refuser l'ouverture (capot fermé par exemple).
     var peutOuvrir: () -> Bool = { true }
+    /// État réel du Mac. Remplacé dans les tests, pour qu'un clic pendant les essais ne les fausse pas.
+    var boutonEnfonce: () -> Bool = {
+        [CGMouseButton.left, .right].contains { CGEventSource.buttonState(.combinedSessionState, button: $0) }
+    }
+    var saisieSecurisee: () -> Bool = { IsSecureEventInputEnabled() }
+    var drapeauxMateriels: () -> CGEventFlags = { CGEventSource.flagsState(.hidSystemState) }
 
     private(set) var panneauActif = false
     /// Vrai si le panneau reste ouvert sans maintenir la touche (après un double appui).
@@ -234,8 +240,7 @@ final class SurveillantEntrees {
         annulerAttente()
         guard !panneauActif, peutOuvrir() else { return }
         // Si un clic est en cours (glisser-déposer), on n'interrompt pas l'utilisateur.
-        for bouton in [CGMouseButton.left, .right]
-        where CGEventSource.buttonState(.combinedSessionState, button: bouton) { return }
+        guard !boutonEnfonce() else { return }
 
         panneauActif = true
         verrouille = verrouiller
@@ -255,23 +260,23 @@ final class SurveillantEntrees {
             programmerSecurite { [weak self] in
                 guard let self else { return true }
                 let inactif = ProcessInfo.processInfo.systemUptime - self.derniereActivite
-                return IsSecureEventInputEnabled() || (self.fermetureAuto > 0 && inactif >= self.fermetureAuto)
+                return self.saisieSecurisee() || (self.fermetureAuto > 0 && inactif >= self.fermetureAuto)
             }
             return
         }
         let drapeau = touche.drapeauGeneral
-        guard CGEventSource.flagsState(.hidSystemState).contains(drapeau) else {
+        guard drapeauxMateriels().contains(drapeau) else {
             // L'état réel de la touche est inconnu (clavier virtuel, relâchement masqué) :
             // on ferme dans un champ de mot de passe, ou après quelques secondes sans activité.
             repousserFermeture()
             programmerSecurite { [weak self] in
                 guard let self else { return true }
                 let inactif = ProcessInfo.processInfo.systemUptime - self.derniereActivite
-                return IsSecureEventInputEnabled() || inactif >= Self.delaiSansTouche
+                return self.saisieSecurisee() || inactif >= Self.delaiSansTouche
             }
             return
         }
-        programmerSecurite { !CGEventSource.flagsState(.hidSystemState).contains(drapeau) }
+        programmerSecurite { [weak self] in self?.drapeauxMateriels().contains(drapeau) != true }
     }
 
     /// Ferme le panneau dès que la condition devient vraie.

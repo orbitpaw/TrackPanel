@@ -5,6 +5,13 @@ import ApplicationServices
 enum PermissionAccessibilite {
     static var accordee: Bool { AXIsProcessTrusted() }
 
+    /// Inscrit TrackPanel dans la liste des Réglages (interrupteur éteint).
+    /// Sans cet appel, l'app n'y apparaît pas du tout. macOS affiche aussi son propre message.
+    static func inscrire() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+    }
+
     /// Explique la démarche, puis ouvre la bonne page des Réglages.
     static func expliquer() {
         let alerte = NSAlert()
@@ -20,18 +27,18 @@ enum PermissionAccessibilite {
             3. C'est tout : l'app démarre automatiquement.
 
             Si macOS affiche aussi son propre message, vous pouvez le fermer.
-            Si TrackPanel n'est pas dans la liste, cliquez sur « + » et choisissez-le dans Applications.
+            Si TrackPanel n'est pas dans la liste, quittez les Réglages et rouvrez-les, ou cliquez sur « + » \
+            et choisissez-le dans Applications.
             """
         alerte.addButton(withTitle: "Ouvrir les Réglages")
         alerte.addButton(withTitle: "Plus tard")
+        alerte.window.level = .floating     // reste visible devant les autres fenêtres
         NSApp.activate(ignoringOtherApps: true)
         if alerte.runModal() == .alertFirstButtonReturn { ouvrirReglages() }
     }
 
     static func ouvrirReglages() {
-        // Cette demande officielle ajoute TrackPanel à la liste des Réglages.
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+        inscrire()
         ouvrir("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
     }
 

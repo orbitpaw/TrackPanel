@@ -2,7 +2,7 @@
 
 [Français](README.md) · **English**
 
-TrackPanel turns your MacBook trackpad into a control panel. Hold **Fn** and the trackpad becomes two sliders and a numeric keypad. Release it and you get your normal trackpad back.
+TrackPanel turns your MacBook trackpad into a control panel. Hold **Fn** and the trackpad becomes a numeric keypad, a calculator, or a shortcuts page with brightness and volume. Release it and you get your normal trackpad back.
 
 <!-- Screenshot or GIF to add: put the file in docs/ and uncomment the next line.
 ![TrackPanel in action](docs/demo.gif)
@@ -13,7 +13,7 @@ TrackPanel turns your MacBook trackpad into a control panel. Hold **Fn** and the
 
 - **Brightness and volume:** slide a finger up or down. Tap the volume column to mute.
 - **Protection below 5% brightness:** you have to keep pulling to go any lower.
-- **Numeric keypad** that types into the active app. ⌫ repeats while held.
+- **Numeric keypad** covering the whole trackpad, that types into the active app. ⌫ repeats while held.
 - **Calculator** with a live result.
 - **9 shortcuts** of your choice: open an app, take a screenshot, lock the Mac, Mission Control.
 - **Haptic feedback**, plus adjustable color, size, position and Liquid Glass style.
@@ -77,10 +77,10 @@ TrackPanel needs it to detect the Fn key, block the mouse while the panel is ope
 |---|---|
 | Hold **Fn** | Opens the panel |
 | Double-press **Fn** | Keeps the panel open; **Fn** or **Escape** closes it |
-| Slide in the left columns | Adjusts brightness or volume |
-| Tap the volume column | Mutes or unmutes |
 | Tap a key | Types the character |
 | Swipe with **two fingers** | Switches page: keypad, calculator, shortcuts |
+| Shortcuts page: slide in the left columns | Adjusts brightness or volume |
+| Shortcuts page: tap the volume column | Mutes or unmutes |
 
 The whole trackpad maps to the panel shown on screen. Everything is configured from the menu bar icon → **Réglages…** (Settings).
 

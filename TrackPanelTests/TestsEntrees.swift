@@ -11,6 +11,9 @@ final class TestsEntrees: XCTestCase {
 
     override func setUp() {
         s = SurveillantEntrees()
+        s.boutonEnfonce = { false }
+        s.saisieSecurisee = { false }
+        s.drapeauxMateriels = { [] }
         ouvertures = 0; fermetures = 0
         s.surActivation = { self.ouvertures += 1 }
         s.surDesactivation = { self.fermetures += 1 }
@@ -102,6 +105,25 @@ final class TestsEntrees: XCTestCase {
     func testFermetureDeSecoursSiLeRelachementEstPerdu() {
         fn(true); attendre(0.2); XCTAssertTrue(s.panneauActif)
         attendre(5.5); XCTAssertFalse(s.panneauActif)
+    }
+
+    func testFermetureSiLaToucheNEstPlusEnfoncee() {
+        var drapeaux: CGEventFlags = .maskSecondaryFn
+        s.drapeauxMateriels = { drapeaux }
+        fn(true); attendre(0.7); XCTAssertTrue(s.panneauActif)
+        drapeaux = []                  // relâchement jamais reçu
+        attendre(0.4); XCTAssertFalse(s.panneauActif)
+    }
+
+    func testFermetureDansUnChampDeMotDePasse() {
+        fn(true); fn(false); fn(true); fn(false); XCTAssertTrue(s.verrouille)
+        s.saisieSecurisee = { true }
+        attendre(0.4); XCTAssertFalse(s.panneauActif)
+    }
+
+    func testPasDOuverturePendantUnGlisserDeposer() {
+        s.boutonEnfonce = { true }
+        fn(true); attendre(0.2); XCTAssertFalse(s.panneauActif)
     }
 
     func testOuvertureRefusee() {

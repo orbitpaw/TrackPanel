@@ -58,7 +58,7 @@ struct VueReglages: View {
         Form {
             Section {
                 Toggle("Page Calculatrice", isOn: r.pageCalculatrice)
-                Toggle("Page Raccourcis", isOn: r.pageRaccourcis)
+                Toggle("Page Raccourcis, avec luminosité et volume", isOn: r.pageRaccourcis)
             } footer: {
                 Text("Pour changer de page, balaie le pavé vers la gauche ou la droite avec deux doigts.")
             }
@@ -130,6 +130,13 @@ struct VueReglages: View {
                 }
             } footer: {
                 Text("Si des taps ne sont pas reconnus, augmente la durée. ⌫ commence à effacer en continu après cette durée.")
+            }
+            if configuration.reglages.frontieres != nil {
+                Section {
+                    Button("Revenir aux touches standard") { configuration.reglages.frontieres = nil }
+                } footer: {
+                    Text("Les limites des touches sont adaptées à ta façon de viser.")
+                }
             }
             Section {
                 Toggle("Vibrations du trackpad", isOn: r.vibrations)

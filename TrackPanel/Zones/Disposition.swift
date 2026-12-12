@@ -37,38 +37,39 @@ enum PagePanneau: Int, CaseIterable, Identifiable {
     }
 }
 
-/// Taille des touches du pavé. Plus elles sont larges, plus les curseurs sont étroits.
-enum TailleTouches: String, CaseIterable {
-    case normale, grande, tresGrande
+/// Limites entre les touches du pavé, de 0 à 1.
+/// Sans regarder ses doigts, on vise souvent un peu à côté, toujours dans le même sens.
+/// On déplace alors ces limites invisibles ; le dessin du panneau, lui, ne change pas.
+struct Frontieres: Codable, Equatable {
+    /// Entre les 4 colonnes, de gauche à droite.
+    var x: [Double]
+    /// Entre les 5 lignes, de haut en bas (y = 0 en bas du trackpad).
+    var y: [Double]
 
-    var nom: String {
-        switch self {
-        case .normale: return "Normales"
-        case .grande: return "Grandes"
-        case .tresGrande: return "Très grandes"
-        }
-    }
+    static let standard = Frontieres(x: [0.25, 0.50, 0.75], y: [0.8, 0.6, 0.4, 0.2])
 
-    /// Part de la largeur du trackpad laissée aux curseurs.
-    var largeurCurseurs: Double {
-        switch self {
-        case .normale: return 0.30
-        case .grande: return 0.22
-        case .tresGrande: return 0.16
+    /// Refuse des limites abîmées ou trop éloignées : chaque touche doit rester utilisable.
+    var valides: Bool {
+        func proches(_ a: [Double], _ b: [Double]) -> Bool {
+            a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) <= 0.09 }
         }
+        return proches(x, Self.standard.x) && proches(y, Self.standard.y)
     }
 }
 
 /// Découpage du trackpad. L'overlay utilise les mêmes valeurs : ce qu'on voit = ce qu'on touche.
 enum Disposition {
-    /// Part de la largeur réservée aux curseurs.
-    static var largeurCurseurs: Double { taille.largeurCurseurs }
+    /// Part de la largeur réservée aux curseurs, sur la page Raccourcis.
+    static let largeurCurseurs = 0.30
 
-    /// Taille choisie dans le menu (à modifier sur le fil principal).
-    static var taille = TailleTouches.grande
+    /// Le pavé et la calculatrice occupent tout le trackpad : pas de curseurs sur ces pages.
+    static func largeurCurseurs(_ page: PagePanneau) -> Double { page == .raccourcis ? largeurCurseurs : 0 }
 
     /// Page affichée (à modifier sur le fil principal).
     static var page = PagePanneau.pave
+
+    /// Limites utilisées pour le pavé et la calculatrice (à modifier sur le fil principal).
+    static var frontieres = Frontieres.standard
 
     /// Les raccourcis forment une grille de 3 × 3 grandes cases.
     static let coteRaccourcis = 3
@@ -89,7 +90,8 @@ enum Disposition {
 
     /// Quelle zone se trouve sous ce point ? (x, y de 0 à 1, y = 0 en bas)
     static func zone(x: Double, y: Double) -> Zone {
-        if x < largeurCurseurs {
+        let largeurCurseurs = largeurCurseurs(page)
+        if largeurCurseurs > 0, x < largeurCurseurs {
             let nombre = TypeCurseur.allCases.count
             let colonne = Int(x / largeurCurseurs * Double(nombre))
             return .curseur(TypeCurseur.allCases[min(max(colonne, 0), nombre - 1)])
@@ -101,9 +103,10 @@ enum Disposition {
             let ligne = min(max(Int((1 - y) * Double(n)), 0), n - 1)
             return .raccourci(ligne * n + colonne)
         }
-        let colonne = Int(xPave * Double(colonnes))
-        let ligne = Int((1 - y) * Double(lignes))
-        return .touche(grille[min(max(ligne, 0), lignes - 1)][min(max(colonne, 0), colonnes - 1)])
+        // On compte les limites dépassées : le résultat reste toujours dans la grille.
+        let colonne = frontieres.x.filter { x >= $0 }.count
+        let ligne = frontieres.y.filter { y <= $0 }.count
+        return .touche(grille[min(ligne, lignes - 1)][min(colonne, colonnes - 1)])
     }
 
     /// Rectangle d'une touche, en nombre de cases (origine en haut à gauche du pavé).

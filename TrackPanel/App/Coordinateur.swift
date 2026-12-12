@@ -28,11 +28,14 @@ final class Coordinateur {
     }
     private var abonnement: AnyCancellable?
     private var apercu = false
+    /// Touches validées à garder allumées, avec l'heure d'extinction.
+    private var eclairs: [Zone: Double] = [:]
+    private static let dureeEclair = 0.12
+    private var derniereVibration = 0.0
     private var verification: Timer?
 
     init() {
         entrees.touche = Preferences.touche
-        changerTaille(Preferences.tailleTouches)
         // Capot fermé, le trackpad est inaccessible : ne pas figer une souris externe.
         entrees.peutOuvrir = { [weak self] in
             self?.modeSouris == true || CurseurLuminosite.ecranIntegre() != nil
@@ -69,7 +72,7 @@ final class Coordinateur {
             self.vibrer()
         }
         gestes.surResistance = { [weak self] in self?.montrerResistance($0) }
-        // Vibration dès que le doigt se pose, puis une autre quand le tap est validé.
+        // Une seule vibration par touche.
         gestes.surPose = { [weak self] zone in
             guard let self else { return }
             if case .raccourci(let i) = zone, self.etat.reglages.raccourcis[i] == .aucun { return }
@@ -77,9 +80,8 @@ final class Coordinateur {
         }
         gestes.surTap = { [weak self] in self?.valider($0) }
         gestes.surBalayage = { [weak self] in self?.tournerPage($0) }
-        gestes.surRepetition = { [weak self] touche, premiere in
+        gestes.surRepetition = { [weak self] touche in
             self?.appuyer(touche)
-            if premiere { self?.vibrer() }   // une seule vibration, pas une par lettre
         }
 
         // Applique les réglages au lancement, puis à chaque changement.
@@ -137,12 +139,6 @@ final class Coordinateur {
         entrees.touche = touche
     }
 
-    func changerTaille(_ taille: TailleTouches) {
-        Preferences.tailleTouches = taille
-        Disposition.taille = taille
-        etat.taille = taille
-    }
-
     // MARK: Réglages
 
     var pilotage: Pilotage {
@@ -157,6 +153,8 @@ final class Coordinateur {
         etat.reglages = reglages
         entrees.bloquerSouris = !modeSouris
         gestes.tapSansLimite = modeSouris
+        // À la souris, on clique exactement sur ce qu'on voit : limites standard.
+        Disposition.frontieres = modeSouris ? .standard : reglages.frontieres ?? .standard
         if pilotageChange, verification != nil {
             // On repart de zéro : le trackpad est lu ou laissé tranquille selon le mode.
             arreter()
@@ -241,12 +239,20 @@ final class Coordinateur {
     }
 
     private func actualiserZones() {
-        if etat.zonesActives != gestes.zonesActives { etat.zonesActives = gestes.zonesActives }
+        let maintenant = ProcessInfo.processInfo.systemUptime
+        eclairs = eclairs.filter { $0.value > maintenant }
+        let zones = gestes.zonesActives.union(eclairs.keys)
+        if etat.zonesActives != zones { etat.zonesActives = zones }
     }
 
     private func vibrer() {
         // Pas de vibration à la souris : le doigt n'est pas forcément sur le trackpad.
-        if etat.reglages.vibrations, !modeSouris { haptique.vibrer() }
+        guard etat.reglages.vibrations, !modeSouris else { return }
+        // Deux vibrations trop proches se mélangent et donnent une sensation bizarre.
+        let maintenant = ProcessInfo.processInfo.systemUptime
+        guard maintenant - derniereVibration > 0.04 else { return }
+        derniereVibration = maintenant
+        haptique.vibrer()
     }
 
     // MARK: Actions des gestes
@@ -266,7 +272,16 @@ final class Coordinateur {
         case .curseur:
             return
         }
-        vibrer()
+        allumer(zone)
+    }
+
+    /// Garde la touche allumée un court instant après le tap. Sans cela, en tapant vite,
+    /// le doigt est déjà reparti avant qu'on ait vu la touche changer de couleur.
+    private func allumer(_ zone: Zone) {
+        eclairs[zone] = ProcessInfo.processInfo.systemUptime + Self.dureeEclair
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.dureeEclair + 0.01) { [weak self] in
+            self?.actualiserZones()
+        }
     }
 
     /// Dans la calculatrice, les touches restent dans le panneau. Seul le résultat est écrit.

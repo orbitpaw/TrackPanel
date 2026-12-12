@@ -12,7 +12,6 @@ final class TestsGestes: XCTestCase {
     private var valeurs: [(TypeCurseur, Double)] = []
 
     override func setUp() {
-        Disposition.taille = .grande
         Disposition.page = .pave
         taps = []
         pages = []
@@ -28,7 +27,7 @@ final class TestsGestes: XCTestCase {
         moteur.surPose = { self.poses.append($0) }
         moteur.surBalayage = { self.pages.append($0) }
         moteur.surTapCurseur = { if $0 == .volume { self.sourdine += 1 } }
-        moteur.surRepetition = { touche, _ in self.touches.append(touche) }
+        moteur.surRepetition = { touche in self.touches.append(touche) }
         moteur.surValeurCurseur = { self.valeurs.append(($0, $1)) }
         moteur.valeurActuelle = { _ in 0.5 }
         moteur.demarrer(contactsDejaPoses: [])
@@ -40,22 +39,18 @@ final class TestsGestes: XCTestCase {
 
     /// Centre d'une case du pavé (ligne 0 = en haut).
     private func centre(_ colonne: Int, _ ligne: Int) -> (Double, Double) {
-        let bord = Disposition.largeurCurseurs
+        let bord = Disposition.largeurCurseurs(Disposition.page)
         return (bord + (Double(colonne) + 0.5) * (1 - bord) / 4, 1 - (Double(ligne) + 0.5) * 0.2)
     }
 
     func testChaqueCaseDuPave() {
-        for taille in TailleTouches.allCases {
-            Disposition.taille = taille
+        for page in [PagePanneau.pave, .calculatrice] {
+            Disposition.page = page
             for l in 0..<5 {
                 for c in 0..<4 {
                     let (x, y) = centre(c, l)
                     XCTAssertEqual(Disposition.zone(x: x, y: y), .touche(Disposition.grille[l][c]))
                 }
-            }
-            for type in TypeCurseur.allCases {
-                let x = (Double(type.rawValue) + 0.5) * taille.largeurCurseurs / Double(TypeCurseur.allCases.count)
-                XCTAssertEqual(Disposition.zone(x: x, y: 0.5), .curseur(type))
             }
         }
         XCTAssertEqual(Disposition.cases(de: .zero), CGRect(x: 0, y: 4, width: 2, height: 1))
@@ -64,11 +59,16 @@ final class TestsGestes: XCTestCase {
     }
 
     func testColonnesEtBords() {
-        XCTAssertEqual(Disposition.zone(x: 0, y: 0), .curseur(.luminosite))
-        XCTAssertEqual(Disposition.zone(x: 0.15, y: 0.5), .curseur(.volume))
-        XCTAssertEqual(Disposition.zone(x: 0.21, y: 1), .curseur(.volume))
+        // Pas de curseurs sur le pavé : il commence tout à gauche.
+        XCTAssertEqual(Disposition.zone(x: 0, y: 0), .touche(.zero))
+        XCTAssertEqual(Disposition.zone(x: 0, y: 1), .touche(.divise))
         XCTAssertEqual(Disposition.zone(x: 1, y: 1), .touche(.effacer))
         XCTAssertEqual(Disposition.zone(x: 1, y: 0), .touche(.entree))
+        Disposition.page = .raccourcis
+        XCTAssertEqual(Disposition.zone(x: 0, y: 0), .curseur(.luminosite))
+        XCTAssertEqual(Disposition.zone(x: 0.2, y: 0.5), .curseur(.volume))
+        XCTAssertEqual(Disposition.zone(x: 0.29, y: 1), .curseur(.volume))
+        XCTAssertEqual(Disposition.zone(x: 0.31, y: 1), .raccourci(0))
         XCTAssertEqual(Disposition.valeurCurseur(y: 0), 0)
         XCTAssertEqual(Disposition.valeurCurseur(y: 1), 1)
     }
@@ -131,9 +131,10 @@ final class TestsGestes: XCTestCase {
     }
 
     func testCurseurProgressifEtPrecis() {
+        Disposition.page = .raccourcis
         // Le doigt se pose au milieu, puis monte tout en haut.
         for i in 0...100 {
-            image(Double(i) * 0.01, (1, 0.15, 0.5 + Double(min(i, 50)) * 0.01))
+            image(Double(i) * 0.01, (1, 0.2, 0.5 + Double(min(i, 50)) * 0.01))
         }
         XCTAssertTrue(valeurs.allSatisfy { $0.0 == .volume })
         XCTAssertEqual(valeurs.last!.1, 1)
@@ -145,6 +146,7 @@ final class TestsGestes: XCTestCase {
     }
 
     func testCurseurGardeSaColonne() {
+        Disposition.page = .raccourcis
         // Le doigt dérive dans la colonne voisine et jusque dans le pavé.
         image(0, (1, 0.05, 0.5)); image(0.05, (1, 0.2, 0.7)); image(0.1, (1, 0.6, 0.92)); image(0.15)
         XCTAssertTrue(valeurs.allSatisfy { $0.0 == .luminosite })
@@ -161,6 +163,7 @@ final class TestsGestes: XCTestCase {
     }
 
     func testLuminositeBloqueeA5Pourcent() {
+        Disposition.page = .raccourcis
         descendre(x: 0.05, jusqua: 1.2)
         XCTAssertNotEqual(moteur.resistance, .aucune)
         image(1.21)   // on lève le doigt avant d'avoir forcé
@@ -170,6 +173,7 @@ final class TestsGestes: XCTestCase {
     }
 
     func testForcerPermetDeDescendre() {
+        Disposition.page = .raccourcis
         descendre(x: 0.05, jusqua: 2.5)
         XCTAssertEqual(moteur.resistance, .forcee)
         XCTAssertEqual(valeurs.last!.1, 0)
@@ -181,17 +185,19 @@ final class TestsGestes: XCTestCase {
     }
 
     func testVolumeDescendToujoursAZero() {
-        descendre(x: 0.15, jusqua: 0.8)
+        Disposition.page = .raccourcis
+        descendre(x: 0.2, jusqua: 0.8)
         XCTAssertEqual(valeurs.last!.1, 0)
         XCTAssertEqual(moteur.resistance, .aucune)
     }
 
     func testTapSurVolumeCoupeLeSon() {
-        image(0, (1, 0.15, 0.9)); image(0.12, (1, 0.151, 0.905)); image(0.13)
+        Disposition.page = .raccourcis
+        image(0, (1, 0.2, 0.9)); image(0.12, (1, 0.201, 0.905)); image(0.13)
         XCTAssertEqual(sourdine, 1)
         XCTAssertTrue(valeurs.isEmpty)   // le volume ne saute pas
         // Glisser le volume ne coupe pas le son.
-        image(1, (2, 0.15, 0.5)); image(1.05, (2, 0.15, 0.6)); image(1.1)
+        image(1, (2, 0.2, 0.5)); image(1.05, (2, 0.2, 0.6)); image(1.1)
         XCTAssertEqual(sourdine, 1)
         XCTAssertFalse(valeurs.isEmpty)
     }
@@ -215,7 +221,7 @@ final class TestsGestes: XCTestCase {
     }
 
     func testDeuxDoigtsNAppuientSurRien() {
-        moteur.surRepetition = { touche, _ in XCTFail("\(touche) répétée") }
+        moteur.surRepetition = { touche in XCTFail("\(touche) répétée") }
         // Deux doigts posés ensemble sans bouger, dont un sur ⌫, puis levés.
         let (x, y) = centre(3, 0), (x2, y2) = centre(2, 0)
         image(0, (1, x, y)); image(0.02, (1, x, y), (2, x2, y2))
@@ -227,7 +233,8 @@ final class TestsGestes: XCTestCase {
         // Deux doigts levés très vite.
         image(2, (3, x, y), (4, x2, y2)); image(2.05, (3, x, y)); image(2.08)
         // Balayage dont un doigt part de la colonne du volume.
-        for i in 0...20 { image(3 + Double(i) * 0.01, (5, 0.16 + Double(i) * 0.015, 0.5), (6, 0.4 + Double(i) * 0.015, 0.5)) }
+        Disposition.page = .raccourcis
+        for i in 0...20 { image(3 + Double(i) * 0.01, (5, 0.2 + Double(i) * 0.015, 0.5), (6, 0.4 + Double(i) * 0.015, 0.5)) }
         image(3.25)
         XCTAssertTrue(taps.isEmpty); XCTAssertTrue(poses.isEmpty); XCTAssertTrue(valeurs.isEmpty)
         XCTAssertEqual(sourdine, 0)
@@ -247,7 +254,8 @@ final class TestsGestes: XCTestCase {
     }
 
     func testDeuxCurseursEnMemeTemps() {
-        for i in 0...30 { image(Double(i) * 0.01, (1, 0.05, 0.5 + Double(i) * 0.01), (2, 0.16, 0.5 + Double(i) * 0.01)) }
+        Disposition.page = .raccourcis
+        for i in 0...30 { image(Double(i) * 0.01, (1, 0.05, 0.5 + Double(i) * 0.01), (2, 0.2, 0.5 + Double(i) * 0.01)) }
         XCTAssertEqual(Set(valeurs.map(\.0)), [.luminosite, .volume])
     }
 
@@ -256,6 +264,24 @@ final class TestsGestes: XCTestCase {
         image(0, (1, x1, y1)); image(0.08, (1, x1, y1), (2, x2, y2))
         image(0.13, (1, x1, y1)); image(0.16)
         XCTAssertEqual(touches, [.un, .deux])
+    }
+
+    /// Une vibration par touche, ni plus ni moins, quelle que soit la vitesse de frappe.
+    func testUnSeulSignalParTouche() {
+        for (n, duree) in [0.02, 0.05, 0.08, 0.15, 0.30].enumerated() {
+            poses = []; touches = []
+            let (x, y) = centre(n % 4, 1), t = Double(n)
+            for i in 0..<Int(duree * 100) { image(t + Double(i) * 0.01, (n, x, y)) }
+            image(t + duree)
+            XCTAssertEqual(touches.count, 1, "\(duree)")
+            XCTAssertEqual(poses.count, 1, "\(duree)")
+        }
+        // Deux doigts qui se chevauchent, le second levé en premier.
+        poses = []
+        let (x1, y1) = centre(0, 3), (x2, y2) = centre(1, 3)
+        image(10, (20, x1, y1)); image(10.06, (20, x1, y1), (21, x2, y2))
+        image(10.10, (20, x1, y1)); image(10.15, (20, x1, y1)); image(10.2)
+        XCTAssertEqual(poses, [.touche(.un), .touche(.deux)])
     }
 
     func testUnSeulDoigtNeChangePasDePage() {
@@ -283,13 +309,14 @@ final class TestsGestes: XCTestCase {
     func testPageRaccourcis() {
         Disposition.page = .raccourcis
         for i in 0..<9 {
-            let x = 0.22 + (Double(i % 3) + 0.5) * 0.78 / 3, y = 1 - (Double(i / 3) + 0.5) / 3
+            let x = 0.30 + (Double(i % 3) + 0.5) * 0.70 / 3, y = 1 - (Double(i / 3) + 0.5) / 3
             image(Double(i), (i, x, y)); image(Double(i) + 0.1)
         }
         XCTAssertEqual(taps, (0..<9).map { .raccourci($0) })
     }
 
     func testFrolementDuCurseurNeChangeRien() {
+        Disposition.page = .raccourcis
         image(0, (1, 0.2, 0.9)); image(0.03, (1, 0.2, 0.9)); image(0.05)
         XCTAssertTrue(valeurs.isEmpty)
     }

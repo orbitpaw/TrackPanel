@@ -57,10 +57,11 @@ final class MoteurGestes {
     var surTapCurseur: ((TypeCurseur) -> Void)?
     /// Tap validé sur une touche ou un raccourci.
     var surTap: ((Zone) -> Void)?
-    /// Un doigt seul est posé sur une touche ou un raccourci (rien n'est encore validé).
+    /// Un doigt seul est posé sur une touche ou un raccourci. Appelé une seule fois par touche,
+    /// toujours avant `surTap`, même si le doigt repart très vite : c'est le signal pour vibrer.
     var surPose: ((Zone) -> Void)?
-    /// La touche ⌫ reste appuyée. `premiere` est vrai au début de la répétition.
-    var surRepetition: ((TouchePave, _ premiere: Bool) -> Void)?
+    /// La touche ⌫ reste appuyée : un appel par effacement.
+    var surRepetition: ((TouchePave) -> Void)?
     /// Balayage horizontal à deux doigts sur le pavé : +1 = page suivante, -1 = page précédente.
     var surBalayage: ((Int) -> Void)?
     /// Donne la valeur actuelle d'un curseur, pour partir d'elle sans à-coup.
@@ -178,8 +179,13 @@ final class MoteurGestes {
             if !suivi.enCours, duree <= Self.demarrage(type).delai { surTapCurseur?(type) }
         } else if duree <= dureeMaxTap || (tapSansLimite && suivi.zone != .touche(.effacer)) {
             validerPrecedents(avant: suivi.t0, temps: temps)
-            surTap?(suivi.zone)
+            valider(suivi)
         }
+    }
+
+    private func valider(_ suivi: Suivi) {
+        if !suivi.poseConfirmee { surPose?(suivi.zone) }
+        surTap?(suivi.zone)
     }
 
     /// Frappe très rapide : le 2e doigt peut se lever avant le 1er. On valide alors d'abord
@@ -190,7 +196,8 @@ final class MoteurGestes {
         }.sorted { $0.value.t0 < $1.value.t0 }
         for (id, suivi) in attente {
             suivis[id]?.tapPossible = false
-            surTap?(suivi.zone)
+            suivis[id]?.poseConfirmee = true
+            valider(suivi)
         }
     }
 
@@ -231,7 +238,7 @@ final class MoteurGestes {
             if Disposition.zone(x: contact.x, y: contact.y) != suivi.zone {
                 suivi.prochaineRepetition = nil
             } else if temps >= prochaine {
-                surRepetition?(.effacer, false)
+                surRepetition?(.effacer)
                 suivi.prochaineRepetition = temps + intervalleRepetition
             }
             return
@@ -242,7 +249,7 @@ final class MoteurGestes {
         if suivi.tapPossible, duree > dureeMaxTap, effacer || !tapSansLimite {
             suivi.tapPossible = false   // lever le doigt n'effacera pas une fois de plus
             if effacer {
-                surRepetition?(.effacer, true)
+                surRepetition?(.effacer)
                 suivi.prochaineRepetition = temps + intervalleRepetition
             }
         }

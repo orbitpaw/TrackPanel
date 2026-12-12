@@ -93,6 +93,8 @@ struct Reglages: Codable, Equatable {
     var position = PositionPanneau.bas
     // Contrôle
     var pilotage = Pilotage.trackpad
+    /// Limites des touches adaptées à l'utilisateur (nil = standard).
+    var frontieres: Frontieres?
     var effacementsParSeconde = 12.0
     var dureeTap = 0.40
     var vibrations = true
@@ -122,6 +124,7 @@ struct Reglages: Codable, Equatable {
         echelle = min(max(lire(.echelle, echelle), 0.7), 1.5)
         position = lire(.position, position)
         pilotage = lire(.pilotage, pilotage)
+        if let lues = try? c.decodeIfPresent(Frontieres.self, forKey: .frontieres), lues.valides { frontieres = lues }
         effacementsParSeconde = min(max(lire(.effacementsParSeconde, effacementsParSeconde), 4), 25)
         dureeTap = min(max(lire(.dureeTap, dureeTap), 0.2), 0.8)
         vibrations = lire(.vibrations, vibrations)

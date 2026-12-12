@@ -2,7 +2,7 @@
 
 **Français** · [English](README.en.md)
 
-TrackPanel transforme le trackpad de ton MacBook en panneau de contrôle. Maintiens **Fn** : le trackpad devient deux curseurs et un pavé numérique. Relâche : il redevient un trackpad normal.
+TrackPanel transforme le trackpad de ton MacBook en panneau de contrôle. Maintiens **Fn** : le trackpad devient un pavé numérique, une calculatrice ou une page de raccourcis avec luminosité et volume. Relâche : il redevient un trackpad normal.
 
 <!-- Capture ou GIF à ajouter : place le fichier dans docs/ puis décommente la ligne suivante.
 ![TrackPanel en action](docs/demo.gif)
@@ -13,7 +13,7 @@ TrackPanel transforme le trackpad de ton MacBook en panneau de contrôle. Mainti
 
 - **Luminosité et volume** en glissant le doigt de haut en bas. Un tap sur la colonne du volume coupe le son.
 - **Protection sous 5 % de luminosité** : il faut insister pour descendre plus bas.
-- **Pavé numérique** qui écrit dans l'app active. ⌫ se répète si on la maintient.
+- **Pavé numérique** sur tout le trackpad, qui écrit dans l'app active. ⌫ se répète si on la maintient.
 - **Calculatrice** avec résultat en direct.
 - **9 raccourcis** au choix : ouvrir une app, faire une capture, verrouiller le Mac, Mission Control.
 - **Retour haptique**, couleurs, taille, position et style Liquid Glass réglables.
@@ -77,10 +77,10 @@ TrackPanel en a besoin pour repérer la touche Fn, bloquer la souris quand le pa
 |---|---|
 | Maintenir **Fn** | Ouvre le panneau |
 | Double appui sur **Fn** | Garde le panneau ouvert ; **Fn** ou **Échap** le ferme |
-| Glisser dans les colonnes de gauche | Règle la luminosité ou le volume |
-| Tap sur la colonne du volume | Coupe ou remet le son |
 | Tap sur une touche | Écrit le caractère |
 | Balayer à **deux doigts** | Change de page : pavé, calculatrice, raccourcis |
+| Page Raccourcis : glisser dans les colonnes de gauche | Règle la luminosité ou le volume |
+| Page Raccourcis : tap sur la colonne du volume | Coupe ou remet le son |
 
 Le trackpad entier correspond au panneau affiché à l'écran. Tout se règle depuis l'icône de la barre de menus → **Réglages…**
 

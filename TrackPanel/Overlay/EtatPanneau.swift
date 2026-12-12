@@ -6,8 +6,6 @@ final class EtatPanneau: ObservableObject {
     @Published var valeurs: [TypeCurseur: Double] = [:]
     /// Le son est coupé.
     @Published var muet = false
-    /// Taille des touches, pour redessiner l'overlay quand elle change.
-    @Published var taille = TailleTouches.grande
     /// Couleur, échelle, raccourcis...
     @Published var reglages = Reglages()
     @Published var page = PagePanneau.pave

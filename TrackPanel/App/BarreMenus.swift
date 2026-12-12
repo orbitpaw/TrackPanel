@@ -58,14 +58,6 @@ final class BarreMenus: NSObject, NSMenuDelegate {
         }
         ajouter("Utiliser le panneau", a: menu).submenu = menuPilotage
 
-        let menuTaille = NSMenu()
-        for taille in TailleTouches.allCases {
-            let ligne = ajouter(taille.nom, a: menuTaille, action: #selector(choisirTaille(_:)))
-            ligne.representedObject = taille.rawValue
-            ligne.state = taille == Preferences.tailleTouches ? .on : .off
-        }
-        ajouter("Taille des touches", a: menu).submenu = menuTaille
-
         ajouter(Preferences.overlayVisible ? "Masquer l'overlay" : "Afficher l'overlay",
                 a: menu, action: #selector(basculerOverlay))
         ajouter("Réglages…", a: menu, action: #selector(ouvrirReglages), raccourci: ",")
@@ -107,12 +99,6 @@ final class BarreMenus: NSObject, NSMenuDelegate {
         guard let brut = ligne.representedObject as? String,
               let pilotage = Pilotage(rawValue: brut) else { return }
         coordinateur.pilotage = pilotage
-    }
-
-    @objc private func choisirTaille(_ ligne: NSMenuItem) {
-        guard let brut = ligne.representedObject as? String,
-              let taille = TailleTouches(rawValue: brut) else { return }
-        coordinateur.changerTaille(taille)
     }
 
     @objc private func ouvrirReglages() { coordinateur.ouvrirReglages() }

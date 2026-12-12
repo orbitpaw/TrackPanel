@@ -35,6 +35,7 @@ final class DelegueApp: NSObject, NSApplicationDelegate {
         signalArret = arret
 
         if !PermissionAccessibilite.accordee {
+            PermissionAccessibilite.inscrire()
             DispatchQueue.main.async { PermissionAccessibilite.expliquer() }
         }
     }
