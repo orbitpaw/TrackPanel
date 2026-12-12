@@ -16,6 +16,7 @@ TrackPanel transforme le trackpad de ton MacBook en panneau de contrôle. Mainti
 - **Pavé numérique** sur tout le trackpad, qui écrit dans l'app active. ⌫ se répète si on la maintient.
 - **Calculatrice** avec résultat en direct.
 - **9 raccourcis** au choix : ouvrir une app, faire une capture, verrouiller le Mac, Mission Control.
+- **Ne cache pas ton texte** : le panneau change de place s'il couvre l'endroit où tu écris.
 - **Retour haptique**, couleurs, taille, position et style Liquid Glass réglables.
 - **Mode souris** : le panneau devient cliquable avec le pointeur.
 
@@ -71,7 +72,7 @@ TrackPanel en a besoin pour repérer la touche Fn, bloquer la souris quand le pa
 
 **Après une mise à jour**, macOS peut ignorer l'ancienne autorisation, même si l'interrupteur semble activé. Retire alors TrackPanel de la liste avec **−**, puis ajoute-la de nouveau avec **+**. Si la liste ne l'affiche pas, quitte les Réglages avec Cmd + Q et rouvre-les.
 
-**Vie privée :** cette permission permet techniquement de voir les touches du clavier. TrackPanel s'en sert seulement pour reconnaître la touche d'activation, Échap et les raccourcis clavier. Rien n'est enregistré ni envoyé, et l'app ne contient aucun code réseau.
+**Vie privée :** cette permission permet techniquement de voir les touches du clavier. TrackPanel s'en sert seulement pour reconnaître la touche d'activation, Échap et les raccourcis clavier. Elle demande aussi à macOS la position du curseur de texte, jamais le texte lui-même, pour ne pas le cacher. Rien n'est enregistré ni envoyé, et l'app ne contient aucun code réseau.
 
 ## Utilisation
 
@@ -91,6 +92,7 @@ Le trackpad entier correspond au panneau affiché à l'écran. Tout se règle de
 - L'app utilise des **frameworks privés d'Apple** (MultitouchSupport, DisplayServices, login). Une mise à jour de macOS peut casser une fonction, et l'app ne peut pas être publiée sur l'App Store.
 - Les gestes système à trois ou quatre doigts, comme Mission Control, peuvent encore se déclencher. Un balayage à deux doigts depuis le bord droit peut ouvrir le Centre de notifications.
 - Quand Fn est la touche d'activation, un appui bref sur 🌐 n'ouvre plus les emojis et ne change plus la langue du clavier. Choisis **Option droite** si tu en as besoin.
+- Certaines apps n'indiquent pas où se trouve le curseur de texte. Le panneau reste alors à sa place habituelle.
 - Seul le trackpad intégré est lu, pas le Magic Trackpad.
 - Le volume de certaines sorties, HDMI par exemple, n'est pas réglable.
 - Le panneau verrouillé se ferme dans les champs de mot de passe, où macOS masque le clavier.

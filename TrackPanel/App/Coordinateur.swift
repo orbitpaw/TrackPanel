@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Combine
 
 /// Chef d'orchestre : relie le trackpad, les gestes, les curseurs, le clavier et l'overlay.
@@ -32,6 +33,9 @@ final class Coordinateur {
     private var eclairs: [Zone: Double] = [:]
     private static let dureeEclair = 0.12
     private var derniereVibration = 0.0
+    private let zoneTexte = ZoneTexte()
+    private var ouverture = 0.0
+    private var rechercheTexte: DispatchWorkItem?
     private var verification: Timer?
 
     init() {
@@ -164,7 +168,8 @@ final class Coordinateur {
         gestes.dureeMaxTap = reglages.dureeTap
         gestes.intervalleRepetition = 1 / reglages.effacementsParSeconde
         entrees.fermetureAuto = reglages.fermetureAuto
-        if !reglages.pages.contains(etat.page) { changerPage(.pave) }
+        etat.recaler()
+        Disposition.page = etat.page
         overlay.disposer(reglages: reglages, page: etat.page)
     }
 
@@ -193,6 +198,8 @@ final class Coordinateur {
         trackpad.transmettre(!modeSouris)
         overlay.rendreCliquable(modeSouris)
         actualiserOverlay()
+        ouverture = ProcessInfo.processInfo.systemUptime
+        degagerTexte(apres: 0)
     }
 
     private func fermerPanneau() {
@@ -286,6 +293,8 @@ final class Coordinateur {
 
     /// Dans la calculatrice, les touches restent dans le panneau. Seul le résultat est écrit.
     private func appuyer(_ touche: TouchePave) {
+        // Le texte avance pendant qu'on tape. À la souris, le panneau ne doit pas fuir sous le pointeur.
+        if !modeSouris { degagerTexte(apres: 0.15) }
         guard etat.page == .calculatrice else { clavier.taper(touche); return }
         if touche == .entree {
             if let resultat = etat.calculatrice.valider() {
@@ -298,18 +307,33 @@ final class Coordinateur {
         }
     }
 
-    /// +1 = page suivante, -1 = précédente. Après la dernière, on revient à la première.
-    private func tournerPage(_ sens: Int) {
-        let pages = etat.reglages.pages
-        guard pages.count > 1, let i = pages.firstIndex(of: etat.page) else { return }
-        changerPage(pages[(i + sens + pages.count) % pages.count])
-        overlay.disposer(reglages: etat.reglages, page: etat.page)
-        vibrer()
+    /// Déplace le panneau s'il cache l'endroit où l'on écrit.
+    private func degagerTexte(apres delai: Double) {
+        guard etat.reglages.eviterTexte else { return }
+        rechercheTexte?.cancel()
+        let recherche = DispatchWorkItem { [weak self] in
+            guard let self, self.entrees.panneauActif, self.overlay.visible else { return }
+            self.zoneTexte.chercher { [weak self] zone in
+                guard let self, self.entrees.panneauActif else { return }
+                // Juste après l'ouverture, on le place d'un coup : on ne le voit pas bouger.
+                let vientDOuvrir = ProcessInfo.processInfo.systemUptime - self.ouverture < 0.15
+                self.overlay.eviter(zone, reglages: self.etat.reglages, page: self.etat.page,
+                                    glisser: !vientDOuvrir && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+            }
+        }
+        rechercheTexte = recherche
+        DispatchQueue.main.asyncAfter(deadline: .now() + delai, execute: recherche)
     }
 
-    private func changerPage(_ page: PagePanneau) {
-        etat.page = page
-        Disposition.page = page
+    /// +1 = page suivante, -1 = précédente. Après la dernière, on revient à la première.
+    private func tournerPage(_ sens: Int) {
+        guard etat.reglages.pages.count > 1 else { return }
+        // Pas de glissement si « Réduire les animations » est activé sur le Mac.
+        let glisser = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        withAnimation(glisser ? .easeOut(duration: FenetreOverlay.dureeGlissement) : nil) { etat.tourner(sens) }
+        Disposition.page = etat.page      // les doigts agissent tout de suite sur la nouvelle page
+        overlay.disposer(reglages: etat.reglages, page: etat.page, glisser: glisser)
+        vibrer()
     }
 
     /// Avertit avant de passer sous 5 % de luminosité.

@@ -32,28 +32,47 @@ struct VueOverlay: View {
     private var teinte: Color { etat.reglages.couleur.couleur }
 
     var body: some View {
-        let taille = m.taille(page: etat.page)
+        let largeur = m.taille(page: etat.page).width
         VStack(spacing: m(Mesures.espace)) {
-            if etat.page == .calculatrice {
+            // Les pages sont côte à côte, comme une bande qui glisse sous le panneau.
+            ZStack(alignment: .bottom) {
+                ForEach(etat.rangsVisibles, id: \.self) { rang in
+                    contenu(etat.page(au: rang), affichee: rang == etat.rang)
+                        .offset(x: CGFloat(rang - etat.rang) * largeur)
+                        .transition(.identity)
+                }
+            }
+            pied
+        }
+        .padding(.bottom, m(Mesures.marge))
+        // Calé en bas : le pavé ne bouge pas quand la fenêtre grandit pour la calculatrice.
+        // Minimum 0 : une page voisine plus haute ne doit pas décaler la page affichée.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .bottom)
+        .clipShape(RoundedRectangle(cornerRadius: m(24)))
+    }
+
+    /// Une page entière. Seule la page affichée réagit aux doigts.
+    private func contenu(_ page: PagePanneau, affichee: Bool) -> some View {
+        VStack(spacing: m(Mesures.espace)) {
+            if page == .calculatrice {
                 VueEcranCalculatrice(calculatrice: etat.calculatrice, m: m, teinte: teinte)
                     .frame(width: m.largeur, height: m(Mesures.hauteurEcran))
             }
-            panneau
-            pied
+            panneau(page, zones: affichee ? etat.zonesActives : [],
+                    resistance: affichee ? etat.resistance : .aucune)
         }
-        .frame(width: taille.width, height: taille.height)
     }
 
-    private var panneau: some View {
-        let largeurCurseurs = m.largeur * Disposition.largeurCurseurs(etat.page)
+    private func panneau(_ page: PagePanneau, zones: Set<Zone>, resistance: Resistance) -> some View {
+        let largeurCurseurs = m.largeur * Disposition.largeurCurseurs(page)
         return HStack(spacing: 0) {
             if largeurCurseurs > 0 {
                 HStack(spacing: 0) {
                     ForEach(TypeCurseur.allCases) { type in
                         VueJauge(type: type, valeur: etat.valeurs[type],
                                  muet: type == .volume && etat.muet,
-                                 active: etat.zonesActives.contains(.curseur(type)),
-                                 resistance: type == .luminosite ? etat.resistance : .aucune,
+                                 active: zones.contains(.curseur(type)),
+                                 resistance: type == .luminosite ? resistance : .aucune,
                                  m: m, teinte: teinte)
                             .frame(width: largeurCurseurs / CGFloat(TypeCurseur.allCases.count))
                     }
@@ -62,24 +81,21 @@ struct VueOverlay: View {
             }
 
             ZStack {
-                if etat.page == .raccourcis {
+                if page == .raccourcis {
                     VueRaccourcis(raccourcis: etat.reglages.raccourcis,
-                                  zonesActives: etat.zonesActives, m: m, teinte: teinte)
-                        .transition(.opacity)
+                                  zonesActives: zones, m: m, teinte: teinte)
                 } else {
-                    VuePave(zonesActives: etat.zonesActives, m: m, teinte: teinte)
-                        .transition(.opacity)
+                    VuePave(zonesActives: zones, m: m, teinte: teinte)
                 }
             }
-            .animation(.easeOut(duration: 0.15), value: etat.page)
-            .opacity(etat.resistance == .aucune ? 1 : 0.15)
+            .opacity(resistance == .aucune ? 1 : 0.15)
             .overlay {
-                if etat.resistance != .aucune {
-                    VueAvertissement(resistance: etat.resistance, m: m)
+                if resistance != .aucune {
+                    VueAvertissement(resistance: resistance, m: m)
                         .transition(.scale(scale: 0.9).combined(with: .opacity))
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: etat.resistance == .aucune)
+            .animation(.easeOut(duration: 0.2), value: resistance == .aucune)
         }
         .frame(width: m.largeur, height: m.hauteur)
     }
@@ -97,6 +113,7 @@ struct VueOverlay: View {
                 HStack(spacing: m(5)) {
                     Spacer()
                     Text(etat.page.nom).foregroundStyle(.secondary)
+                        .transaction { $0.animation = nil }     // le nom change d'un coup
                     ForEach(etat.reglages.pages) { page in
                         Circle()
                             .fill(page == etat.page ? teinte : Color.primary.opacity(0.25))

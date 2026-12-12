@@ -16,6 +16,7 @@ TrackPanel turns your MacBook trackpad into a control panel. Hold **Fn** and the
 - **Numeric keypad** covering the whole trackpad, that types into the active app. ⌫ repeats while held.
 - **Calculator** with a live result.
 - **9 shortcuts** of your choice: open an app, take a screenshot, lock the Mac, Mission Control.
+- **Keeps your text visible**: the panel moves if it covers the spot where you are typing.
 - **Haptic feedback**, plus adjustable color, size, position and Liquid Glass style.
 - **Mouse mode:** click the panel with the pointer instead.
 
@@ -71,7 +72,7 @@ TrackPanel needs it to detect the Fn key, block the mouse while the panel is ope
 
 **After an update**, macOS may ignore the previous permission even though the switch looks on. If so, remove TrackPanel from the list with **−**, then add it again with **+**. If the list does not show it, quit System Settings with Cmd + Q and reopen it.
 
-**Privacy:** this permission technically allows an app to see keystrokes. TrackPanel only uses it to recognize the activation key, Escape and keyboard shortcuts. Nothing is recorded or sent, and the app contains no networking code.
+**Privacy:** this permission technically allows an app to see keystrokes. TrackPanel only uses it to recognize the activation key, Escape and keyboard shortcuts. It also asks macOS for the position of the text cursor, never the text itself, so it does not cover it. Nothing is recorded or sent, and the app contains no networking code.
 
 ## Usage
 
@@ -91,6 +92,7 @@ The whole trackpad maps to the panel shown on screen. Everything is configured f
 - The app uses **private Apple frameworks** (MultitouchSupport, DisplayServices, login). A macOS update may break a feature, and the app cannot be published on the App Store.
 - Three- and four-finger system gestures, such as Mission Control, may still trigger. A two-finger swipe from the right edge may open Notification Center.
 - When Fn is the activation key, a short press on 🌐 no longer opens the emoji picker or switches the input language. Choose **Option droite** (right Option) if you need it.
+- Some apps do not report where the text cursor is. The panel then stays in its usual place.
 - Only the built-in trackpad is read, not the Magic Trackpad.
 - Some audio outputs, such as HDMI, have no adjustable volume.
 - The locked panel closes in password fields, where macOS hides the keyboard.

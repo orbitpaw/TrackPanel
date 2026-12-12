@@ -34,6 +34,9 @@ enum StylePanneau: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Nom qui tient sous une petite image.
+    var nomCourt: String { self == .liquidGlassClair ? "Transparent" : nom }
+
     /// Liquid Glass existe depuis macOS 26.
     static var disponibles: [StylePanneau] {
         if #available(macOS 26.0, *) { return allCases }
@@ -75,6 +78,21 @@ enum PositionPanneau: String, Codable, CaseIterable, Identifiable {
         }
         return CGPoint(x: x, y: y)
     }
+
+    /// Place la plus proche de celle-ci où le panneau ne cache pas `texte`.
+    /// S'il n'y en a aucune, on garde la place choisie.
+    func evitant(_ texte: CGRect, taille: CGSize, ecran: CGRect) -> PositionPanneau {
+        let aDegager = texte.insetBy(dx: -8, dy: -12)      // un peu d'air autour du texte
+        func cadre(_ p: PositionPanneau) -> CGRect { CGRect(origin: p.origine(taille: taille, ecran: ecran), size: taille) }
+        guard cadre(self).intersects(aDegager) else { return self }
+        let depart = cadre(self).origin
+        func distance(_ p: PositionPanneau) -> CGFloat {
+            let o = cadre(p).origin
+            // Le centre gêne plus que les bords : seulement en dernier recours.
+            return hypot(o.x - depart.x, o.y - depart.y) + (p == .centre ? 10_000 : 0)
+        }
+        return Self.allCases.filter { !cadre($0).intersects(aDegager) }.min { distance($0) < distance($1) } ?? self
+    }
 }
 
 /// Avec quoi on utilise le panneau.
@@ -91,6 +109,8 @@ struct Reglages: Codable, Equatable {
     var couleur = CouleurPanneau.systeme
     var echelle = 1.0
     var position = PositionPanneau.bas
+    /// Le panneau se déplace s'il cache l'endroit où l'on écrit.
+    var eviterTexte = true
     // Contrôle
     var pilotage = Pilotage.trackpad
     /// Limites des touches adaptées à l'utilisateur (nil = standard).
@@ -123,6 +143,7 @@ struct Reglages: Codable, Equatable {
         // Valeurs bornées : un fichier de réglages abîmé ne doit pas empêcher l'app de démarrer.
         echelle = min(max(lire(.echelle, echelle), 0.7), 1.5)
         position = lire(.position, position)
+        eviterTexte = lire(.eviterTexte, eviterTexte)
         pilotage = lire(.pilotage, pilotage)
         if let lues = try? c.decodeIfPresent(Frontieres.self, forKey: .frontieres), lues.valides { frontieres = lues }
         effacementsParSeconde = min(max(lire(.effacementsParSeconde, effacementsParSeconde), 4), 25)

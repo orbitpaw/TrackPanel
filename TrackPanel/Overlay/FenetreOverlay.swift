@@ -4,10 +4,17 @@ import SwiftUI
 /// Fenêtre flottante semi-transparente.
 /// Elle ne prend jamais le focus. Elle laisse passer les clics, sauf en mode souris.
 final class FenetreOverlay {
+    /// Durée du glissement d'une page à l'autre, en secondes.
+    static let dureeGlissement = 0.25
+
     private let panneau: NSPanel
     private let contenu = NSView()
     private let capture = CaptureSouris()
-    private var visible = false
+    private(set) var visible = false
+    /// Zone où l'on écrit, et place prise pour ne pas la cacher (nil = place choisie dans les réglages).
+    private var texte: CGRect?
+    private var placeLibre: PositionPanneau?
+    private var placeChoisie: PositionPanneau?
     private var fondActuel: (style: StylePanneau, rayon: CGFloat)?
 
     init(etat: EtatPanneau) {
@@ -43,7 +50,8 @@ final class FenetreOverlay {
     }
 
     /// Applique le fond, la taille et la position choisis.
-    func disposer(reglages: Reglages, page: PagePanneau) {
+    /// `glisser` : la fenêtre change de taille en douceur, en même temps que les pages.
+    func disposer(reglages: Reglages, page: PagePanneau, glisser: Bool = false) {
         let m = Mesures(echelle: reglages.echelle)
         let rayon = m(24)
         capture.echelle = reglages.echelle
@@ -55,19 +63,37 @@ final class FenetreOverlay {
         let ecran = (visible ? panneau.screen : nil) ?? NSScreen.main
         guard let zone = ecran?.visibleFrame else { return }
         let taille = m.taille(page: page)
-        let origine = reglages.position.origine(taille: taille, ecran: zone)
-        panneau.setFrame(NSRect(origin: origine, size: taille), display: true)
-        panneau.invalidateShadow()
+        // On oublie le texte à chaque ouverture, ou si on choisit une autre place dans les réglages.
+        if !visible || !reglages.eviterTexte || placeChoisie != reglages.position { (texte, placeLibre) = (nil, nil) }
+        placeChoisie = reglages.position
+        if let texte {
+            // On part de la place actuelle : le panneau ne bouge que s'il cache encore le texte.
+            placeLibre = (placeLibre ?? reglages.position).evitant(texte, taille: taille, ecran: zone)
+        }
+        let place = placeLibre ?? reglages.position
+        let cadre = NSRect(origin: place.origine(taille: taille, ecran: zone), size: taille)
+        // Passer par l'animation, même de durée nulle, arrête un glissement encore en cours.
+        NSAnimationContext.runAnimationGroup({ contexte in
+            contexte.duration = glisser && visible ? Self.dureeGlissement : 0
+            contexte.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panneau.animator().setFrame(cadre, display: true)
+        }, completionHandler: { [weak self] in self?.panneau.invalidateShadow() })
+    }
+
+    /// Déplace le panneau s'il cache la zone où l'on écrit (en coordonnées AppKit).
+    func eviter(_ zone: CGRect, reglages: Reglages, page: PagePanneau, glisser: Bool) {
+        guard visible, reglages.eviterTexte else { return }
+        texte = zone
+        disposer(reglages: reglages, page: page, glisser: glisser)
     }
 
     private func installerFond(_ style: StylePanneau, rayon: CGFloat) {
-        contenu.removeFromSuperview()
-        contenu.autoresizingMask = [.width, .height]
 
         if #available(macOS 26.0, *), style != .flou {
             let verre = NSGlassEffectView()
             verre.style = style == .liquidGlassClair ? .clear : .regular
             verre.cornerRadius = rayon
+            contenu.removeFromSuperview()
             verre.contentView = contenu
             panneau.contentView = verre
             return
@@ -78,9 +104,14 @@ final class FenetreOverlay {
         fond.blendingMode = .behindWindow
         fond.state = .active
         fond.maskImage = Self.masqueArrondi(rayon: rayon)
+        panneau.contentView = fond
+        // NSGlassEffectView place son contenu avec des contraintes et désactive le réglage automatique.
+        // Sans le réactiver, le contenu garderait une taille nulle en revenant de Liquid Glass.
+        contenu.removeFromSuperview()
+        contenu.translatesAutoresizingMaskIntoConstraints = true
+        contenu.autoresizingMask = [.width, .height]
         contenu.frame = fond.bounds
         fond.addSubview(contenu)
-        panneau.contentView = fond
     }
 
     func afficher() {
